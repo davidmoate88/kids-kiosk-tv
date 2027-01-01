@@ -9,6 +9,8 @@
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
 
     <queries>
+        <!-- The kids' tablets' launcher, told when a video is playing (PlaybackReport). -->
+        <package android:name="com.moate.tabletcontrol" />
         <intent>
             <action android:name="android.speech.RecognitionService" />
         </intent>

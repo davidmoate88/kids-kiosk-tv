@@ -43,8 +43,8 @@ android {
         applicationId = "com.kidskiosk.tv"
         minSdk = 24
         targetSdk = 34
-        versionCode = 3
-        versionName = "1.2"
+        versionCode = 4
+        versionName = "1.3"
     }
 
     buildTypes {
@@ -71,6 +71,8 @@ dependencies {
     implementation("androidx.webkit:webkit:1.16.0")
 
     testImplementation("junit:junit:4.13.2")
+    // Android's own org.json is a stub in unit tests.
+    testImplementation("org.json:json:20240303")
 }
 
 tasks.withType<JavaCompile>().configureEach {
