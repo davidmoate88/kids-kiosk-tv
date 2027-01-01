@@ -47,6 +47,7 @@ public class MainActivity extends AppCompatActivity {
     private static final String PREFS = "kids_tv";
     private static final String PREF_VIEWER = "viewer";
     private static final String VOICE_MESSAGE_OBJECT = "AndroidVoiceSearchNative";
+    private static final String PLAYBACK_MESSAGE_OBJECT = "TabletPlaybackNative";
     private static final long SPLASH_MIN_HOLD_MS = 800;
     private static final long SPLASH_FADE_MS = 300;
     private static final long RETRY_DELAY_MS = 5_000;
@@ -62,6 +63,7 @@ public class MainActivity extends AppCompatActivity {
     private View customView;
     private WebChromeClient.CustomViewCallback customViewCallback;
     private VoiceSearchBridge voiceSearchBridge;
+    private boolean started;
 
     private final Runnable retryRunnable = this::retryKiosk;
 
@@ -189,6 +191,7 @@ public class MainActivity extends AppCompatActivity {
 
         voiceSearchBridge = new VoiceSearchBridge(this, webView);
         installOriginScopedVoiceBridge();
+        installPlaybackBridge();
 
         webView.setFocusable(true);
         webView.setFocusableInTouchMode(true);
@@ -254,6 +257,39 @@ public class MainActivity extends AppCompatActivity {
                 "window.AndroidVoiceSearch=Object.freeze({startListening:function(){"
                         + "window." + VOICE_MESSAGE_OBJECT + ".postMessage('startListening');}});",
                 allowedOrigins);
+    }
+
+    /**
+     * The page says which video is open and whether it's playing (lib/tablet-playback.ts in
+     * kids-kiosk); that goes to the Tablet Control launcher, which lets the video finish before
+     * it asks for a quiz. Without the launcher (the living-room box) the broadcast goes nowhere.
+     */
+    @SuppressLint("RequiresFeature")
+    private void installPlaybackBridge() {
+        if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) return;
+        WebViewCompat.addWebMessageListener(
+                webView,
+                PLAYBACK_MESSAGE_OBJECT,
+                Collections.singleton(urlPolicy.originRule()),
+                (view, message, sourceOrigin, isMainFrame, replyProxy) -> {
+                    if (!isMainFrame || message.getType() != WebMessageCompat.TYPE_STRING) return;
+                    PlaybackReport report = PlaybackReport.parse(message.getData());
+                    // Once off screen, onStop has already said "none"; a late message mustn't undo it.
+                    if (report != null && started) report.send(this);
+                });
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        started = true;
+    }
+
+    @Override
+    protected void onStop() {
+        started = false;
+        PlaybackReport.NONE.send(this);
+        super.onStop();
     }
 
     private void showSplash() {

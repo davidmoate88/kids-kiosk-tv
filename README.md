@@ -51,6 +51,14 @@ and the voice bridge are always restricted to the configured origin.
 - If an installed WebView is too old to support origin-scoped messaging, voice
   search is disabled instead of falling back to an unrestricted native bridge.
 
+## Telling the tablets' launcher about videos
+
+On the kids' tablets, Tablet Control lets the current video finish before it asks for a quiz. The page posts
+`{"id", "state"}` to `TabletPlaybackNative` (kiosk origin, main frame only) and `PlaybackReport` broadcasts it
+to `com.moate.tabletcontrol` as `com.moate.tabletcontrol.PLAYBACK` with string extras `id` and `state`
+(`playing`, `paused`, `ended`, `none`), repeated every 5 s while a video is open. Any replacement for this app
+must send the same broadcast, and `none` when it leaves the screen, or quizzes will interrupt videos again.
+
 ## Runtime behavior
 
 The app shows a branded splash until the main kiosk document loads. Main-frame
